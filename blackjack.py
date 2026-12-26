@@ -1,4 +1,7 @@
 import random
+import os
+import pickle
+
 
 def comprar_carta():
     cartas = [1,2,3,4,5,6,7,8,9,10,10,10,10]
@@ -34,13 +37,172 @@ def ev_parar(meu_total, carta_aberta, n):
             saldo -= 1
     return saldo / n
 
-def ev_edir(mao, carta_aberta, n):
+def ev_pedir(mao, carta_aberta, n):
     saldo = 0
     for _ in range (n):
+            nova = mao + [comprar_carta()]  
+            meu_total = valor_mao(nova)
+            if meu_total > 21:
+                saldo -= 1
+                continue
             dealer = jogar_dealer(carta_aberta)
             if meu_total > dealer or dealer > 21:
-                saldo += 1
+                 saldo += 1
             elif meu_total < dealer:
-                saldo -= 1
+                 saldo -= 1
     return saldo / n
+
+def melhor_jogada(mao, carta_aberta, n):
+    evs = {
+        "suba": ev_continuar(mao, carta_aberta, n),
+        "pare": ev_parar(valor_mao(mao), carta_aberta, n),
+        "dobre": ev_dobrar(mao, carta_aberta, n),
+    }
+    if len(mao) == 2 and mao[0] == mao[1]:
+        evs["divida"] = ev_dividir(mao, carta_aberta, n)
+    return max(evs, key=evs.get)
+
+
+def ev_dobrar(mao, carta_aberta, n):
+    return ev_pedir(mao, carta_aberta, n) * 2
+
+def limite(mao, carta_aberta):
+    if as_vale_11(mao):
+        return 18
+    if carta_aberta >= 2 and carta_aberta <= 6:
+        return 12
+    return 17
+
+def ev_continuar(mao, carta_aberta, n):
+    saldo = 0
+    for _ in range (n):
+            nova = mao + [comprar_carta()]
+            while valor_mao(nova) < limite(nova, carta_aberta):
+                nova.append(comprar_carta())
+            meu_total = valor_mao(nova)
+            if meu_total > 21:
+                saldo -= 1
+                continue
+            dealer = jogar_dealer(carta_aberta)
+            if meu_total > dealer or dealer > 21:
+                 saldo += 1
+            elif meu_total < dealer:
+                 saldo -= 1
+    return saldo / n
+
+def as_vale_11(mao):
+    return valor_mao(mao) != sum(mao)
+
+def ev_dividir(mao, carta_aberta, n):
+    metade = [mao[0]]         
+    if metade == [1]:
+        return ev_pedir(metade, carta_aberta, n) * 2          
+    return ev_continuar(metade, carta_aberta, n) * 2           
+
+def criar_sapato(baralhos):
+    um_naipe = [1,2,3,4,5,6,7,8,9,10,10,10,10]
+    sapato = um_naipe * 4 * baralhos
+    random.shuffle(sapato)
+    return sapato
+
+def montar_estrategia(n):
+    estrategia = {}
+    for a in range(1,11):
+        for b in range(a, 11):
+            for aberta in range(1, 11):
+                estrategia[a,b, aberta] = melhor_jogada([a,b],aberta,n)
+    return estrategia
+
+if os.path.exists("estrategia.pkl"):
+    with open("estrategia.pkl", "rb") as arquivo:
+        estrategia = pickle.load(arquivo)
+else:
+    estrategia = montar_estrategia(20_000)
+    with open("estrategia.pkl", "wb") as arquivo:
+        pickle.dump(estrategia, arquivo)
+
+print(len(estrategia))           
+print(estrategia[(8, 8, 6)])     
+print(estrategia[(3, 10, 6)])    
+print(estrategia[(5, 6, 6)])     
+
+def completar_mao(mao, carta_aberta, sapato):
+    nova = mao + [sapato.pop()]
+    while valor_mao(nova) < limite(nova, carta_aberta):
+        nova.append(sapato.pop())
+    return valor_mao(nova)
+
+
+def dealer_joga(mao_dealer, sapato):
+    while valor_mao(mao_dealer) < 17:
+        mao_dealer.append(sapato.pop())
+    return valor_mao(mao_dealer)
+
+def resultado(meu_total, dealer):
+    if meu_total > 21:
+        return -1
+    elif meu_total > dealer or dealer > 21:
+        return +1
+    elif dealer > meu_total:
+        return -1
+    else:
+        return +0
+
+def tem_blackjack(mao):
+    return 10 in mao and 1 in mao and len(mao) == 2
+
+def jogar_rodada(sapato, estrategia):
+    mao = [sapato.pop(), sapato.pop()]
+    dealer = [sapato.pop(), sapato.pop()]
+    aberta = dealer[0]
+
+    if tem_blackjack(mao) and tem_blackjack(dealer):
+        return 0
+    if tem_blackjack(mao):
+        return +1.5
+    if tem_blackjack(dealer):
+        return -1
     
+    jogada = estrategia[(min(mao), max(mao), aberta)]
+
+    if jogada == "suba":
+        meu_total = completar_mao(mao, aberta, sapato)
+        return resultado(meu_total, dealer_joga(dealer, sapato))
+    if jogada == "pare":
+        meu_total = valor_mao(mao)
+        return resultado(meu_total, dealer_joga(dealer, sapato))
+    if jogada == "dobre":
+        meu_total = valor_mao(mao + [sapato.pop()])
+        return 2 * resultado(meu_total, dealer_joga(dealer, sapato))
+    if jogada == "divida":
+        metade = [mao[0]]
+        if metade == [1]:
+            total_1 = valor_mao(metade + [sapato.pop()])
+            total_2 = valor_mao(metade + [sapato.pop()])
+        else:
+            total_1 = completar_mao(metade, aberta, sapato)
+            total_2 = completar_mao(metade, aberta, sapato)
+        total_dealer = dealer_joga(dealer, sapato)
+        return resultado(total_1, total_dealer) + resultado(total_2, total_dealer)
+
+def simular(n, estrategia):
+    sapato = criar_sapato(6)
+    vitorias = 0
+    empates = 0
+    derrotas = 0
+    saldo = 0
+    for _ in range(n):
+        if len(sapato) < 78:
+            sapato = criar_sapato(6)
+        ganho = jogar_rodada(sapato, estrategia)
+        saldo += ganho
+        if ganho > 0:
+            vitorias += 1
+        elif ganho == 0:
+            empates += 1
+        else:
+            derrotas += 1
+    return vitorias / n, empates / n, derrotas / n, saldo / n
+
+v, e, d, ev = simular(1_000_000, estrategia)
+print(f"Vitória {v:.2%}  Empate {e:.2%}  Derrota {d:.2%}  EV {ev:.2%}")
