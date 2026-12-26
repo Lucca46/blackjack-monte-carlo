@@ -26,7 +26,7 @@ Blackjack é um dos poucos jogos de cassino em que **as decisões do jogador mud
 
 O método é **Monte Carlo**: em vez de resolver as probabilidades na mão, o código **joga a mesma situação milhares (ou milhões) de vezes** e mede o resultado.
 
-Tudo em Python puro, só com o módulo `random`.
+Tudo em Python puro, só com a biblioteca padrão.
 
 ---
 
@@ -54,7 +54,71 @@ Valores de referência para **6 baralhos**, obtidos com 100 milhões de rodadas 
 
 ---
 
-## 📊 O que o código já mostra
+## 📊 O que o simulador já mostra
+
+### 🎰 Rodada completa: 6 baralhos, 1 milhão de rodadas
+
+| | Este simulador | Meta |
+| --- | :---: | :---: |
+| 🏆 Vitória | **43,22%** | 43,3% |
+| 🤝 Empate | **8,86%** | 8,8% |
+| ❌ Derrota | **47,92%** | 47,9% |
+| 💰 EV por rodada | **−0,75%** | −0,43% |
+
+> 🎯 **As taxas de vitória, empate e derrota já batem com a meta.** O EV ainda está 0,32 ponto percentual pior. A diferença provavelmente vem das [simplificações atuais](#simplificações-atuais), como a regra fixa usada depois da primeira carta pedida.
+
+### 🧠 A estratégia que a simulação descobriu
+
+Ninguém programou a tabela abaixo: para cada uma das **550 situações iniciais** (55 mãos × 10 cartas do dealer), o código simulou 20 mil vezes cada jogada possível e ficou com a de maior EV.
+
+**Legenda:** 🟩 suba (pedir carta) · 🟥 pare · 🟦 dobre · 🟨 divida
+
+**Mãos sem Ás e sem par**
+
+| Você \ Dealer | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | A |
+| :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **5–8** | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **9** | 🟩 | 🟦 | 🟦 | 🟦 | 🟦 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **10** | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟩 | 🟩 |
+| **11** | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟩 | 🟩 |
+| **12** | 🟩 | 🟩 | 🟥 | 🟥 | 🟥 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **13–16** | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **17+** | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 |
+
+<details>
+<summary><b>Mãos com Ás (soft)</b></summary>
+
+| Você \ Dealer | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | A |
+| :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **A,2** | 🟩 | 🟩 | 🟩 | 🟩 | 🟦 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **A,3** | 🟩 | 🟩 | 🟩 | 🟦 | 🟦 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **A,4** | 🟩 | 🟩 | 🟩 | 🟦 | 🟦 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **A,5** | 🟩 | 🟩 | 🟦 | 🟦 | 🟦 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **A,6** | 🟩 | 🟦 | 🟦 | 🟦 | 🟦 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **A,7** | 🟦 | 🟥 | 🟦 | 🟦 | 🟦 | 🟥 | 🟥 | 🟩 | 🟩 | 🟩 |
+| **A,8 / A,9** | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 |
+
+</details>
+
+<details>
+<summary><b>Pares</b></summary>
+
+| Você \ Dealer | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | A |
+| :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **A,A** | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟩 |
+| **2,2** | 🟩 | 🟩 | 🟨 | 🟨 | 🟨 | 🟨 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **3,3** | 🟩 | 🟩 | 🟨 | 🟨 | 🟨 | 🟨 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **4,4** | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **5,5** | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟦 | 🟩 | 🟩 |
+| **6,6** | 🟩 | 🟩 | 🟨 | 🟨 | 🟨 | 🟩 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **7,7** | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟩 | 🟩 | 🟩 | 🟩 |
+| **8,8** | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟩 | 🟩 |
+| **9,9** | 🟨 | 🟨 | 🟨 | 🟨 | 🟨 | 🟥 | 🟨 | 🟨 | 🟥 | 🟥 |
+| **10,10** | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 | 🟥 |
+
+</details>
+
+> 🔍 **Ruído também é dado.** Em 2 casos, mãos com o mesmo total receberam jogadas diferentes (11 contra 10 e 12 contra 4). Quando duas opções têm EV quase igual, 20 mil simulações não bastam para separá-las. É o mesmo problema de distinguir edge de sorte no mercado.
 
 ### 💥 Chance de o dealer estourar, por carta aberta
 
@@ -93,31 +157,52 @@ Repare no **degrau entre o 6 e o 7**: do 2 ao 6 o dealer quase sempre precisa co
 
 ## ⚙️ Como funciona
 
+O simulador trabalha em duas etapas:
+
+```mermaid
+flowchart LR
+    A[🧪 Monte Carlo<br/>baralho infinito] -->|melhor jogada para<br/>550 situações| B[(estrategia.pkl)]
+    B --> C[🎰 Rodadas com<br/>sapato de 6 baralhos]
+    C --> D[📊 Vitória · Empate<br/>Derrota · EV]
+```
+
+**1. Descobrir a estratégia (baralho infinito)**
+
 | Função | O que faz |
 | --- | --- |
 | `comprar_carta()` | Sorteia uma carta: de Ás (1) a 10, com as figuras (J, Q, K) valendo 10. |
 | `valor_mao(cartas)` | Soma a mão. O Ás vale 11 se isso não estourar a mão; senão vale 1. |
+| `as_vale_11(mao)` | Diz se a mão é "mole", ou seja, se tem um Ás valendo 11. |
 | `jogar_dealer(carta_aberta)` | Joga a mão do dealer: compra até chegar a 17 ou mais. |
 | `chance_estouro(carta_aberta, n)` | Joga `n` mãos do dealer e conta quantas passaram de 21. |
-| `ev_parar(meu_total, carta_aberta, n)` | Compara seu total com o dealer em `n` mãos: +1 vitória, −1 derrota, 0 empate. |
-| `ev_edir(mao, carta_aberta, n)` | 🚧 Em construção: o EV de **pedir** carta. |
+| `ev_parar(meu_total, carta_aberta, n)` | EV de parar com o total atual. |
+| `ev_pedir(mao, carta_aberta, n)` | EV de pedir **exatamente uma** carta e parar. |
+| `limite(mao, carta_aberta)` | Até onde continuar pedindo: 18 com Ás valendo 11, 12 contra 2 a 6, e 17 contra 7 a A. |
+| `ev_continuar(mao, carta_aberta, n)` | EV de pedir carta e seguir pedindo até atingir o `limite`. |
+| `ev_dobrar(mao, carta_aberta, n)` | EV de dobrar: aposta em dobro e recebe uma única carta. |
+| `ev_dividir(mao, carta_aberta, n)` | EV de dividir o par e jogar cada metade. Ases recebem só uma carta cada. |
+| `melhor_jogada(mao, carta_aberta, n)` | Compara suba, pare, dobre (e divida, se for par) e fica com o maior EV. |
+| `montar_estrategia(n)` | Calcula a melhor jogada para as 550 situações iniciais. |
 
-O dealer segue a regra da casa:
+**2. Jogar de verdade (sapato de 6 baralhos)**
 
-```mermaid
-flowchart LR
-    A[🂠 Carta aberta] --> B{Total < 17?}
-    B -- sim --> C[Compra carta] --> B
-    B -- não --> D{Total > 21?}
-    D -- sim --> E[💥 Estourou]
-    D -- não --> F[✋ Para entre 17 e 21]
-```
+| Função | O que faz |
+| --- | --- |
+| `criar_sapato(baralhos)` | Monta e embaralha o sapato. |
+| `tem_blackjack(mao)` | Diz se a mão é um blackjack natural (Ás + 10). |
+| `completar_mao(mao, carta_aberta, sapato)` | Pede cartas do sapato até o `limite`. |
+| `dealer_joga(mao_dealer, sapato)` | O dealer compra do sapato até 17 ou mais. |
+| `resultado(meu_total, dealer)` | +1 vitória, −1 derrota, 0 empate. |
+| `jogar_rodada(sapato, estrategia)` | Distribui as cartas, confere blackjack (paga 3:2) e aplica a estratégia. |
+| `simular(n, estrategia)` | Joga `n` rodadas e devolve as taxas e o EV. Reembaralha quando restam menos de 78 cartas. |
 
 ### Simplificações atuais
 
-- **Baralho infinito:** cada carta é sorteada com reposição. É por isso que os números da seção anterior ainda não são comparáveis às metas de 6 baralhos.
-- **O dealer para em qualquer 17**, inclusive o 17 "mole" (com Ás valendo 11).
-- **Ainda não entram:** blackjack natural, dobrar, dividir e seguro.
+- **A estratégia é calculada com baralho infinito** e depois testada no sapato de 6 baralhos.
+- **Depois da primeira carta pedida, o jogador segue uma regra fixa** (`limite`) em vez de decidir carta a carta.
+- **A divisão é simples:** uma vez só, sem dobrar depois de dividir.
+- **O dealer para em qualquer 17**, inclusive o 17 "mole", e confere blackjack antes de você jogar.
+- **Ainda não entram:** seguro, rendição (surrender) e a mesa 6:5.
 
 ---
 
@@ -128,18 +213,19 @@ Você só precisa de Python 3. Não há nada para instalar.
 ```bash
 git clone https://github.com/Lucca46/blackjack-monte-carlo.git
 cd blackjack-monte-carlo
-python
+python blackjack.py
 ```
 
-```python
->>> from blackjack import chance_estouro, ev_parar
->>> chance_estouro(6, 100_000)      # dealer mostrando 6
-0.4231
->>> ev_parar(16, 10, 100_000)       # eu com 16, dealer mostrando 10
--0.578
+```
+550
+divida
+pare
+dobre
+Vitória 43.22%  Empate 8.86%  Derrota 47.92%  EV -0.75%
 ```
 
-> Os valores mudam um pouco a cada execução, porque é uma simulação. Quanto maior o `n`, mais estável o resultado.
+> A estratégia fica salva em `estrategia.pkl`. Se você mudar a lógica de decisão, **apague esse arquivo** para que ela seja recalculada; a primeira execução sem ele demora mais.
+> Os valores mudam um pouco a cada execução, porque é uma simulação.
 
 ---
 
@@ -148,14 +234,15 @@ python
 **Fase 1: decisões contra o dealer**
 - [x] Simular a mão do dealer
 - [x] Chance de o dealer estourar por carta aberta
-- [x] EV de parar
-- [ ] EV de pedir carta
-- [ ] Estratégia básica completa: parar, pedir, dobrar e dividir
+- [x] EV de parar e de pedir carta
+- [x] Estratégia básica completa: parar, pedir, dobrar e dividir
+- [ ] Fechar a diferença de EV para a meta (−0,43%)
 
 **Fase 2: a mesa de verdade**
-- [ ] Sapato de 6 baralhos, sem reposição
-- [ ] Blackjack natural pagando 3:2 × 6:5
-- [ ] Taxas de vitória, empate e derrota, e vantagem da casa
+- [x] Sapato de 6 baralhos, sem reposição
+- [x] Blackjack natural pagando 3:2
+- [x] Taxas de vitória, empate e derrota, e vantagem da casa
+- [ ] Comparar com a mesa que paga 6:5
 
 **Fase 3: vantagem e risco**
 - [ ] Contagem de cartas e apostas de 1 a 12 unidades
@@ -170,7 +257,8 @@ python
 
 ```
 blackjack-monte-carlo/
-├── blackjack.py   # lógica da simulação
+├── blackjack.py      # lógica da simulação
+├── estrategia.pkl    # estratégia já calculada (cache)
 └── README.md
 ```
 
