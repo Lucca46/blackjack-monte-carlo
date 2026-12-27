@@ -6,7 +6,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
 ![Método](https://img.shields.io/badge/m%C3%A9todo-Monte%20Carlo-8A2BE2)
-![Dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-brightgreen)
+![Gráficos](https://img.shields.io/badge/gr%C3%A1ficos-matplotlib-11557C)
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-orange)
 
 </div>
@@ -26,7 +26,7 @@ Blackjack é um dos poucos jogos de cassino em que **as decisões do jogador mud
 
 O método é **Monte Carlo**: em vez de resolver as probabilidades na mão, o código **joga a mesma situação milhares (ou milhões) de vezes** e mede o resultado.
 
-Tudo em Python puro, só com a biblioteca padrão.
+A simulação é Python puro, só com a biblioteca padrão. Os gráficos usam `matplotlib` e `numpy`.
 
 ---
 
@@ -38,34 +38,87 @@ Tudo em Python puro, só com a biblioteca padrão.
 4. A **contagem de cartas** dá vantagem? Em quantas rodadas, e de quanto?
 5. Mesmo com vantagem, qual o **risco de ruína** da banca?
 
-### 🏁 Metas: os números que o simulador precisa reproduzir
+### 🏁 Placar: metas × simulador
 
-Valores de referência para **6 baralhos**, obtidos com 100 milhões de rodadas por cenário:
+As metas são valores de referência para **6 baralhos**, obtidos com 100 milhões de rodadas por cenário. A última coluna é o que este código mede hoje.
 
-| Cenário | Resultado |
-| --- | --- |
-| ✅ Estratégia básica | Ganha **43,3%** · empata **8,8%** · perde **47,9%** das rodadas. Perde em média **0,43%** da aposta. |
-| 🙈 Imitar o dealer | A perda média sobe para **5,7%** |
-| 💸 Mesa que paga 6:5 | A perda média sobe para **1,8%** |
-| 🧮 Contagem de cartas (apostas de 1 a 12 unidades) | Vantagem em **~27%** das rodadas, com ganho médio de **1,1 unidade a cada 100 rodadas** |
-| ☠️ Risco de ruína | **35%** das bancas de 500 unidades quebram em 50 mil rodadas |
+| Cenário | Meta | Este simulador |
+| --- | --- | --- |
+| ✅ Estratégia básica: taxas | Ganha **43,3%** · empata **8,8%** · perde **47,9%** | **43,25%** · **8,83%** · **47,91%** |
+| 💰 Estratégia básica: perda média | **0,43%** da aposta | **0,68%** |
+| 🧮 Contagem: rodadas com vantagem | **~27%** | **26,7%** |
+| 🧮 Contagem: ganho apostando de 1 a 12 unidades | **1,1 unidade** a cada 100 rodadas | **0,57 unidade** |
+| ☠️ Ruína: banca de 500 unidades, 50 mil rodadas | **35%** quebram | **38%** quebram |
+| 🙈 Imitar o dealer | A perda média sobe para **5,7%** | ainda não medido |
+| 💸 Mesa que paga 6:5 | A perda média sobe para **1,8%** | ainda não medido |
 
-> 💡 Ganhar menos rodadas do que perde e ainda assim perder só 0,43%? A diferença vem do blackjack natural (paga 3:2), das dobras e das divisões, que compensam parte das derrotas. E mesmo com vantagem real, 1 em cada 3 bancas quebra. **Edge sem gestão de risco não basta.**
+> 💡 Ganhar menos rodadas do que perde e ainda assim perder só 0,43%? A diferença vem do blackjack natural (paga 3:2), das dobras e das divisões, que compensam parte das derrotas. E mesmo com vantagem real, mais de 1 em cada 3 bancas quebra. **Edge sem gestão de risco não basta.**
 
 ---
 
 ## 📊 O que o simulador já mostra
 
-### 🎰 Rodada completa: 6 baralhos, 1 milhão de rodadas
+### 🃏 A contagem de cartas vira o jogo
 
-| | Este simulador | Meta |
-| --- | :---: | :---: |
-| 🏆 Vitória | **43,22%** | 43,3% |
-| 🤝 Empate | **8,86%** | 8,8% |
-| ❌ Derrota | **47,92%** | 47,9% |
-| 💰 EV por rodada | **−0,75%** | −0,43% |
+O método é o **Hi-Lo**: cartas de 2 a 6 somam +1, de 7 a 9 não mudam nada, e 10 e Ás somam −1. Dividindo a soma pelos baralhos que restam, sai o **true count**. Quanto maior, mais 10 e Ases sobram no sapato, e isso favorece o jogador.
 
-> 🎯 **As taxas de vitória, empate e derrota já batem com a meta.** O EV ainda está 0,32 ponto percentual pior. A diferença provavelmente vem das [simplificações atuais](#simplificações-atuais), como a regra fixa usada depois da primeira carta pedida.
+<div align="center">
+<img src="ev_por_contagem.png" alt="EV por true count: negativo até 0 e positivo a partir de +1" width="800">
+</div>
+
+*O gráfico usa uma amostra menor que a tabela abaixo, por isso a barra do +4 aparece acima da do +5. É ruído: com 60 milhões de rodadas, a vantagem cresce a cada passo da contagem.*
+
+*60 milhões de rodadas*
+
+| True count | ≤ −5 | −4 | −3 | −2 | −1 | 0 | +1 | +2 | +3 | +4 | ≥ +5 |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **Rodadas** | 4,9% | 3,9% | 6,7% | 12,4% | 18,9% | 26,6% | 11,8% | 6,5% | 3,7% | 2,1% | 2,6% |
+| **EV** | −3,76% | −2,17% | −1,81% | −1,26% | −0,92% | −0,42% | **+0,17%** | **+0,49%** | **+0,84%** | **+1,25%** | **+2,05%** |
+
+A vantagem existe, mas só em **1 a cada 4 rodadas**. Por isso o tamanho da aposta importa tanto:
+
+| True count | até +1 | +2 | +3 | +4 ou mais |
+| --- | :-: | :-: | :-: | :-: |
+| **Aposta (unidades)** | 1 | 4 | 8 | 12 |
+
+> 🔄 **Mesmo jogo, mesmas decisões, resultado oposto.** Apostando sempre 1 unidade, o jogador **perde 0,68** a cada 100 rodadas. Variando a aposta com a contagem, ele **ganha 0,57**.
+
+### ☠️ Ter vantagem não impede de quebrar
+
+Cada linha é um jogador que começa com 200 unidades, conta cartas e joga até 10 mil rodadas. Em vermelho, os que quebraram:
+
+<div align="center">
+<img src="bancas.png" alt="Evolução de 40 bancas de 200 unidades: 16 quebraram" width="800">
+</div>
+
+*1.000 jogadores por cenário*
+
+| Banca inicial | Rodadas | Quebraram |
+| :-: | :-: | :-: |
+| 100 unidades | 10 mil | **77%** |
+| 200 unidades | 10 mil | **54%** |
+| 500 unidades | 10 mil | **13%** |
+| 500 unidades | 50 mil | **38%** |
+
+> 📉 **A estratégia é a mesma nas quatro linhas.** O que muda é o tamanho da banca em relação à aposta e por quanto tempo ela fica exposta. É a mesma lógica do tamanho de posição no mercado.
+
+### 🎰 Rodada completa, sem contagem
+
+*20 milhões de rodadas, 6 baralhos*
+
+| 🏆 Vitória | 🤝 Empate | ❌ Derrota | 💰 EV por rodada |
+| :-: | :-: | :-: | :-: |
+| **43,25%** | **8,83%** | **47,91%** | **−0,68%** |
+
+> 🎯 **As taxas já batem com a meta.** O EV ainda está 0,25 ponto percentual pior. A diferença provavelmente vem das [simplificações atuais](#simplificações-atuais), como a regra fixa usada depois da primeira carta pedida.
+
+### 🏔️ O relevo do blackjack
+
+<div align="center">
+<img src="ev_3d.png" alt="Superfície 3D do EV por total do jogador e carta do dealer" width="800">
+</div>
+
+A altura é o EV da melhor jogada em cada situação (sem contar divisões). São duas montanhas: uma no **10 e 11**, onde vale dobrar, e outra no **19 e 20**. Entre elas fica o vale do **12 ao 16**, as piores mãos do jogo.
 
 ### 🧠 A estratégia que a simulação descobriu
 
@@ -157,13 +210,16 @@ Repare no **degrau entre o 6 e o 7**: do 2 ao 6 o dealer quase sempre precisa co
 
 ## ⚙️ Como funciona
 
-O simulador trabalha em duas etapas:
+O simulador trabalha em três etapas:
 
 ```mermaid
 flowchart LR
     A[🧪 Monte Carlo<br/>baralho infinito] -->|melhor jogada para<br/>550 situações| B[(estrategia.pkl)]
     B --> C[🎰 Rodadas com<br/>sapato de 6 baralhos]
     C --> D[📊 Vitória · Empate<br/>Derrota · EV]
+    C --> E[🧮 Contagem Hi-Lo]
+    E --> F[💵 Tamanho<br/>da aposta]
+    F --> G[☠️ Risco de ruína]
 ```
 
 **1. Descobrir a estratégia (baralho infinito)**
@@ -196,35 +252,57 @@ flowchart LR
 | `jogar_rodada(sapato, estrategia)` | Distribui as cartas, confere blackjack (paga 3:2) e aplica a estratégia. |
 | `simular(n, estrategia)` | Joga `n` rodadas e devolve as taxas e o EV. Reembaralha quando restam menos de 78 cartas. |
 
+**3. Contar, apostar e sobreviver**
+
+| Função | O que faz |
+| --- | --- |
+| `valor_contagem(carta)` | Valor da carta no Hi-Lo: +1, 0 ou −1. |
+| `true_count(contagem, sapato)` | Divide a contagem pelos baralhos que restam no sapato. |
+| `ev_por_contagem(n, estrategia)` | Mede a frequência e o EV de cada true count, de −5 a +5. |
+| `aposta(tc)` | Define a aposta: 1, 4, 8 ou 12 unidades. |
+| `simular_apostando(n, estrategia)` | Ganho médio por rodada variando a aposta com a contagem. |
+| `jogar_banca(banca, n, estrategia)` | Joga até `n` rodadas com uma banca e para se ela zerar. |
+| `chance_ruina(banca, n, jogadores, estrategia)` | Fração dos jogadores que quebram. |
+
 ### Simplificações atuais
 
 - **A estratégia é calculada com baralho infinito** e depois testada no sapato de 6 baralhos.
 - **Depois da primeira carta pedida, o jogador segue uma regra fixa** (`limite`) em vez de decidir carta a carta.
 - **A divisão é simples:** uma vez só, sem dobrar depois de dividir.
 - **O dealer para em qualquer 17**, inclusive o 17 "mole", e confere blackjack antes de você jogar.
+- **A contagem só muda o tamanho da aposta**, não a jogada escolhida.
+- **A última aposta pode passar do saldo:** o jogador não reduz a aposta quando a banca está no fim.
 - **Ainda não entram:** seguro, rendição (surrender) e a mesa 6:5.
 
 ---
 
 ## 🚀 Como rodar
 
-Você só precisa de Python 3. Não há nada para instalar.
-
 ```bash
 git clone https://github.com/Lucca46/blackjack-monte-carlo.git
 cd blackjack-monte-carlo
-python blackjack.py
 ```
 
+**Simulação** (só Python 3, nada para instalar). Abra o `python` nessa pasta:
+
+```python
+>>> from blackjack import *
+>>> simular(1_000_000, estrategia)                    # vitória, empate, derrota, EV
+>>> ev_por_contagem(5_000_000, estrategia)            # EV de cada true count
+>>> chance_ruina(200, 10_000, 200, estrategia)        # banca, rodadas, jogadores
 ```
-550
-divida
-pare
-dobre
-Vitória 43.22%  Empate 8.86%  Derrota 47.92%  EV -0.75%
+
+**Gráficos:**
+
+```bash
+pip install matplotlib numpy
+python graficos.py            # ev_3d.png
+python graficos_bancas.py     # bancas.png
+python graficos_contagem.py   # ev_por_contagem.png (20 milhões de rodadas, é o mais demorado)
 ```
 
 > A estratégia fica salva em `estrategia.pkl`. Se você mudar a lógica de decisão, **apague esse arquivo** para que ela seja recalculada; a primeira execução sem ele demora mais.
+>
 > Os valores mudam um pouco a cada execução, porque é uma simulação.
 
 ---
@@ -243,10 +321,13 @@ Vitória 43.22%  Empate 8.86%  Derrota 47.92%  EV -0.75%
 - [x] Blackjack natural pagando 3:2
 - [x] Taxas de vitória, empate e derrota, e vantagem da casa
 - [ ] Comparar com a mesa que paga 6:5
+- [ ] Medir o custo de imitar o dealer
 
 **Fase 3: vantagem e risco**
-- [ ] Contagem de cartas e apostas de 1 a 12 unidades
-- [ ] Risco de ruína: banca de 500 unidades em 50 mil rodadas
+- [x] Contagem de cartas (Hi-Lo) e EV por true count
+- [x] Apostas de 1 a 12 unidades conforme a contagem
+- [x] Risco de ruína por tamanho de banca
+- [x] Gráficos: EV em 3D, EV por contagem e evolução das bancas
 
 **Fase 4: do cassino para o mercado** 📈
 - [ ] Aplicar o mesmo método (vantagem, tamanho da aposta, risco de ruína) ao **mini índice da B3**
@@ -257,8 +338,11 @@ Vitória 43.22%  Empate 8.86%  Derrota 47.92%  EV -0.75%
 
 ```
 blackjack-monte-carlo/
-├── blackjack.py      # lógica da simulação
-├── estrategia.pkl    # estratégia já calculada (cache)
+├── blackjack.py            # lógica da simulação
+├── estrategia.pkl          # estratégia já calculada (cache)
+├── graficos.py             # gera ev_3d.png
+├── graficos_bancas.py      # gera bancas.png
+├── graficos_contagem.py    # gera ev_por_contagem.png
 └── README.md
 ```
 
