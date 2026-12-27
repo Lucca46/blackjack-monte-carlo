@@ -66,9 +66,7 @@ O método é o **Hi-Lo**: cartas de 2 a 6 somam +1, de 7 a 9 não mudam nada, e 
 <img src="ev_por_contagem.png" alt="EV por true count: negativo até 0 e positivo a partir de +1" width="800">
 </div>
 
-*O gráfico usa uma amostra menor que a tabela abaixo, por isso a barra do +4 aparece acima da do +5. É ruído: com 60 milhões de rodadas, a vantagem cresce a cada passo da contagem.*
-
-*60 milhões de rodadas*
+*Gráfico: 20 milhões de rodadas. Tabela: 60 milhões.*
 
 | True count | ≤ −5 | −4 | −3 | −2 | −1 | 0 | +1 | +2 | +3 | +4 | ≥ +5 |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -283,7 +281,13 @@ git clone https://github.com/Lucca46/blackjack-monte-carlo.git
 cd blackjack-monte-carlo
 ```
 
-**Simulação** (só Python 3, nada para instalar). Abra o `python` nessa pasta:
+**Simulação** (só Python 3, nada para instalar):
+
+```bash
+python blackjack.py           # 1 milhão de rodadas: vitória, empate, derrota e EV
+```
+
+Para explorar as outras funções, abra o `python` nessa pasta:
 
 ```python
 >>> from blackjack import *
