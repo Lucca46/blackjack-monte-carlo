@@ -204,9 +204,6 @@ def simular(n, estrategia):
             derrotas += 1
     return vitorias / n, empates / n, derrotas / n, saldo / n
 
-v, e, d, ev = simular(1_000_000, estrategia)
-#print(f"Vitória {v:.2%}  Empate {e:.2%}  Derrota {d:.2%}  EV {ev:.2%}")
-
 # Aplicarei o método de contagem Hi-Lo
 def valor_contagem(carta):
     if carta >= 2 and carta <= 6:
@@ -298,4 +295,8 @@ def chance_ruina(banca, n, jogadores, estrategia):
     return contador / jogadores
 
 #for banca in [100, 200, 500]:
-    print(banca, chance_ruina(banca, 10_000, 200, estrategia))
+#print(banca, chance_ruina(banca, 10_000, 200, estrategia))
+
+if __name__ == "__main__":
+    v, e, d, ev = simular(1_000_000, estrategia)
+    print(f"Vitória {v:.2%}  Empate {e:.2%}  Derrota {d:.2%}  EV {ev:.2%}")
