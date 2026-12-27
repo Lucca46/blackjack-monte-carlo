@@ -121,10 +121,10 @@ else:
     with open("estrategia.pkl", "wb") as arquivo:
         pickle.dump(estrategia, arquivo)
 
-print(len(estrategia))           
-print(estrategia[(8, 8, 6)])     
-print(estrategia[(3, 10, 6)])    
-print(estrategia[(5, 6, 6)])     
+#print(len(estrategia))           
+#print(estrategia[(8, 8, 6)])     
+#print(estrategia[(3, 10, 6)])    
+#print(estrategia[(5, 6, 6)])     
 
 def completar_mao(mao, carta_aberta, sapato):
     nova = mao + [sapato.pop()]
@@ -205,4 +205,97 @@ def simular(n, estrategia):
     return vitorias / n, empates / n, derrotas / n, saldo / n
 
 v, e, d, ev = simular(1_000_000, estrategia)
-print(f"Vitória {v:.2%}  Empate {e:.2%}  Derrota {d:.2%}  EV {ev:.2%}")
+#print(f"Vitória {v:.2%}  Empate {e:.2%}  Derrota {d:.2%}  EV {ev:.2%}")
+
+# Aplicarei o método de contagem Hi-Lo
+def valor_contagem(carta):
+    if carta >= 2 and carta <= 6:
+        return +1
+    if carta == 1 or carta == 10:
+        return -1
+    else:
+        return 0
+
+def true_count(contagem,sapato):
+    baralhos_restantes = len(sapato) / 52
+    return int(contagem // baralhos_restantes)
+
+def ev_por_contagem(n, estrategia):
+    sapato = criar_sapato(6)
+    contagem = 0
+    rodadas = {}
+    saldos = {}
+    evs = {}
+    for _ in range(n):
+        if len(sapato) < 78:
+            sapato = criar_sapato(6)
+            contagem = 0
+        tc = true_count(contagem, sapato)
+        tc = max(-5, min(5, tc))                  
+        antes = sapato[:]                         
+        ganho = jogar_rodada(sapato, estrategia)
+        for carta in antes[len(sapato):]:         
+            contagem += valor_contagem(carta)
+        rodadas[tc] = rodadas.get(tc, 0) + 1
+        saldos[tc] = saldos.get(tc, 0) + ganho
+    for tc in sorted(rodadas):
+        evs[tc] = saldos[tc] / rodadas[tc]
+        print(f"{tc:>3}  {rodadas[tc] / n:>6.1%}  {saldos[tc] / rodadas[tc]:>7.2%}")
+    return evs
+#ev_por_contagem(5_000_000, estrategia)
+
+def aposta(tc):
+    if tc <= 1:
+        return 1
+    if tc == 2:
+        return 4
+    if tc == 3:
+        return 8
+    return 12
+
+def simular_apostando(n, estrategia):
+    sapato = criar_sapato(6)
+    contagem = 0
+    saldo = 0
+    for _ in range(n):
+        if len(sapato) < 78:
+            sapato = criar_sapato(6)
+            contagem = 0
+        tc = true_count(contagem, sapato)
+        tc = max(-5, min(5, tc))                  
+        antes = sapato[:]                         
+        ganho = jogar_rodada(sapato, estrategia)
+        for carta in antes[len(sapato):]:         
+            contagem += valor_contagem(carta)
+        saldo += aposta(tc) * ganho
+    return saldo / n
+
+def jogar_banca(banca,n, estrategia):
+    sapato = criar_sapato(6)
+    contagem = 0
+    saldo = banca
+    for _ in range(n):
+        if len(sapato) < 78:
+            sapato = criar_sapato(6)
+            contagem = 0
+        tc = true_count(contagem, sapato)
+        tc = max(-5, min(5, tc))                  
+        antes = sapato[:]                         
+        ganho = jogar_rodada(sapato, estrategia)
+        for carta in antes[len(sapato):]:         
+            contagem += valor_contagem(carta)
+        saldo += aposta(tc) * ganho
+        if saldo <= 0:
+            return 0
+    return saldo 
+
+def chance_ruina(banca, n, jogadores, estrategia):
+    contador = 0
+    for _ in range(jogadores):
+        final = jogar_banca(banca, n, estrategia)
+        if final == 0:
+            contador += 1
+    return contador / jogadores
+
+#for banca in [100, 200, 500]:
+    print(banca, chance_ruina(banca, 10_000, 200, estrategia))
